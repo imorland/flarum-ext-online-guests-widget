@@ -20,7 +20,7 @@ use Psr\Http\Server\RequestHandlerInterface;
 
 class TrackGuestSession implements MiddlewareInterface
 {
-    public const GUEST_SESSIONS_ZSET_KEY = 'ianm-online-guests';
+    public const GUEST_SESSIONS_ZSET_KEY = 'ianm-online-guests:sessions';
 
     public function __construct(protected RedisSessionHandler $sessionHandler)
     {
