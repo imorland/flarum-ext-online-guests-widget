@@ -38,7 +38,7 @@ class GuestUserCount
 
         // The adapter returns null, without running the callback, when it cannot
         // cache (storage/cache not writable). Count directly instead.
-        return $this->cache->remember('ianm-online-guests', $this->cacheDurationSeconds, function () {
+        return $this->cache->remember('ianm-online-guests.count', $this->cacheDurationSeconds, function () {
             return $this->getGuestCount();
         }) ?? $this->getGuestCount();
     }

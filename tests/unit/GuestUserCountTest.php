@@ -15,6 +15,7 @@ use Flarum\Settings\SettingsRepositoryInterface;
 use FoF\ForumWidgets\SafeCacheRepositoryAdapter;
 use FoF\Redis\Session\RedisSessionHandler;
 use IanM\OnlineGuests\GuestUserCount;
+use IanM\OnlineGuests\Middleware\TrackGuestSession;
 use Illuminate\Cache\RedisStore;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Session\FileSessionHandler;
@@ -99,6 +100,29 @@ class GuestUserCountTest extends TestCase
         $count = new GuestUserCount($this->fileSessionHandler(), $cache, $settings);
 
         $this->assertSame(1, $count->getCount());
+    }
+
+    #[Test]
+    public function it_caches_the_count_under_a_different_key_from_the_redis_guest_set(): void
+    {
+        // With fof/redis and no prefix, the cache and the guest set share one
+        // keyspace. Neither key may be the one 1.1.0/2.0.0 used for both.
+        $cacheKey = null;
+        $cache = m::mock(SafeCacheRepositoryAdapter::class);
+        $cache->shouldReceive('remember')->once()->andReturnUsing(function (string $key) use (&$cacheKey) {
+            $cacheKey = $key;
+
+            return 0;
+        });
+
+        $settings = m::mock(SettingsRepositoryInterface::class);
+        $settings->shouldReceive('get')->andReturn('5');
+
+        (new GuestUserCount(m::mock(SessionHandlerInterface::class), $cache, $settings))->getCount();
+
+        $this->assertNotSame(TrackGuestSession::GUEST_SESSIONS_ZSET_KEY, $cacheKey);
+        $this->assertNotSame('ianm-online-guests', $cacheKey);
+        $this->assertNotSame('ianm-online-guests', TrackGuestSession::GUEST_SESSIONS_ZSET_KEY);
     }
 
     #[Test]
